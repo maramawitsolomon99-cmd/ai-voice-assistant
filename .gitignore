@@ -1,0 +1,8 @@
+.venv/
+.venv312/
+pycache/
+*.pyc
+.env
+*.m4a
+*.wav
+*.webm

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI Voice Assistant</title>
+
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+    <style>
+
+        body {
+
+            font-family: Arial, sans-serif;
+
+            text-align: center;
+
+            padding: 25px;
+
+            background: #f2f5fa;
+
+        }
+
+        h1 { color: #2456a6; }
+
+        button {
+
+            display: block;
+
+            width: 100%;
+
+            padding: 16px;
+
+            margin: 15px 0;
+
+            border: none;
+
+            border-radius: 10px;
+
+            background: #2456a6;
+
+            color: white;
+
+            font-size: 17px;
+
+        }
+
+        #status { margin-top: 20px; }
+
+    </style>
+
+</head>
+
+<body>
+
+    <h1>AI Voice Assistant</h1>
+
+    <p>Welcome! Use your voice to communicate.</p>
+
+    <button onclick="startRecording()">Start Voice Assistant</button>
+
+    <button onclick="showHelp()">Help</button>
+
+    <p id="status">Ready</p>
+
+    <p id="result"></p>
+
+    <script>
+
+        const tg = window.Telegram.WebApp;
+
+        tg.ready();
+
+        let recorder;
+
+        let audioChunks = [];
+        let lastResponse = "";
+        async function startRecording() {
+
+            try {
+
+                const stream = await navigator.mediaDevices.getUserMedia({
+
+                    audio: true
+
+                });
+
+                recorder = new MediaRecorder(stream);
+
+                audioChunks = [];
+
+                recorder.ondataavailable = event => {
+
+                    audioChunks.push(event.data);
+
+                };
+
+                recorder.onstop = sendAudio;
+
+                recorder.start();
+
+                document.getElementById("status").innerText =
+
+                    "Recording... Speak now.";
+
+                setTimeout(() => recorder.stop(), 5000);
+
+            } catch (error) {
+
+                document.getElementById("status").innerText =
+
+                    "Microphone access failed.";
+
+            }
+
+        }
+
+        async function sendAudio() {
+
+            const audioBlob = new Blob(audioChunks, {
+
+                type: recorder.mimeType
+
+            });
+
+            const formData = new FormData();
+
+            formData.append("audio", audioBlob, "recording.webm");
+
+            document.getElementById("status").innerText =
+
+                "Processing your voice...";
+
+            try {
+
+                const response = await fetch(
+
+                    "http://127.0.0.1:8000/voice-assistant",
+
+                    {
+
+                        method: "POST",
+
+                        body: formData
+
+                    }
+
+                );
+
+                const data = await response.json();
+                 if (data.intent === "Repeat") {
+                     data.response = lastResponse || "Nothing to repeat yet.";
+                } else {
+                    lastResponse = data.response;
+                }
+                document.getElementById("result").innerText =
+
+                    "You said: " + data.recognized_text +
+
+                    "\nResponse: " + data.response;
+                const speech = new Audio(
+                    "http://127.0.0.1:8000/speak?text=" +
+                    encodeURIComponent(data.response)
+               );
+                speech.play();
+                if (data.intent === "Exit") {
+                    setTimeout(() => {
+                        document.getElementById("status").innerText = "Assistant closed.";
+                    }, 2000);
+                }
+                document.getElementById("status").innerText =
+
+                    "Completed";
+
+            } catch (error) {
+
+                document.getElementById("status").innerText =
+
+                    "Could not connect to the server.";
+
+            }
+
+        }
+
+        function showHelp() {
+
+            document.getElementById("result").innerText =
+
+                "Press Start Voice Assistant and speak for 5 seconds.";
+
+        }
+
+    </script>
+
+</body>
+
+</html>
