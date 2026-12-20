@@ -140,7 +140,7 @@
 
                 const response = await fetch(
 
-                    "http://127.0.0.1:8000/voice-assistant",
+                    "/voice-assistant",
 
                     {
 
@@ -164,7 +164,7 @@
 
                     "\nResponse: " + data.response;
                 const speech = new Audio(
-                    "http://127.0.0.1:8000/speak?text=" +
+                    "/speak?text=" +
                     encodeURIComponent(data.response)
                );
                 speech.play();
